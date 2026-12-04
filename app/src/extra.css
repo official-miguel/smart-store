@@ -592,3 +592,16 @@ body, .app { background: var(--page); }
 .auth-forgot { display: block; margin: -4px 0 12px auto; padding: 4px 0; color: var(--text-dim); font-size: 14px; font-weight: 500; }
 .newpass-card { text-align: left; }
 .newpass-card h2, .newpass-card .install-text { text-align: center; }
+
+/* "New version ready" note */
+.update-banner {
+  position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 80;
+  transform: translateX(-50%); width: calc(100% - 24px); max-width: 456px;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 10px 10px 10px 16px; border-radius: 16px;
+  background: #1f2a22; color: #fff; font-size: 14px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+}
+.update-banner button {
+  display: flex; align-items: center; gap: 6px; flex: none;
+  padding: 8px 14px; border-radius: 12px; background: var(--green); color: #fff; font-weight: 600;
+}

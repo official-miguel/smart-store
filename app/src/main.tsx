@@ -7,16 +7,14 @@ import './extra.css'
 import { InstallPrompt } from './components/InstallPrompt'
 import { SetNewPassword } from './components/SetNewPassword'
 import { SyncToasts } from './components/SyncBar'
+import { UpdateBanner } from './components/UpdateBanner'
 import { startSync } from './offline'
 import { configMissing } from './supabase'
 import { ToastProvider } from './toast'
+import { startUpdates } from './update'
 
-// Keep a copy of the app on the phone so it opens with no internet (built app only).
-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    void navigator.serviceWorker.register('/sw.js')
-  })
-}
+// Keep a copy of the app on the phone so it opens with no internet, and keep it up to date (built app only).
+startUpdates()
 
 const root = createRoot(document.getElementById('root')!)
 
@@ -50,6 +48,7 @@ if (configMissing) {
           <SyncToasts />
           <InstallPrompt />
           <SetNewPassword />
+          <UpdateBanner />
           <App />
         </ToastProvider>
       </SessionProvider>

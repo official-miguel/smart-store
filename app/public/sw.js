@@ -1,7 +1,9 @@
 // Smart Store service worker: keeps a copy of the app on the phone so it opens with no internet.
 // Only the app itself is cached here (pages, scripts, styles, icons). Store data is kept by the
 // app (see src/offline.ts), and requests to Supabase always go to the network.
-const CACHE = 'smart-store-app-v2'
+// Replaced with the build id when the app is built, so each deploy installs a fresh copy on phones.
+const BUILD = 'dev'
+const CACHE = `smart-store-app-${BUILD}`
 // Some servers add "Vary" headers to these files; the saved copy is still the right one.
 const MATCH = { ignoreVary: true }
 const SHELL = ['/', '/index.html', '/logo.svg', '/favicon.png', '/icon-192.png', '/icon-512.png', '/manifest.webmanifest']
@@ -32,11 +34,13 @@ self.addEventListener('fetch', (event) => {
   const req = event.request
   const url = new URL(req.url)
   if (req.method !== 'GET' || url.origin !== self.location.origin) return
+  // The update check must always ask the server.
+  if (url.pathname === '/version.json' || url.pathname === '/sw.js') return
 
   // Pages: try the network (to get updates), fall back to the saved app.
   if (req.mode === 'navigate') {
     event.respondWith(
-      fetch(req)
+      fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' })
         .then((res) => {
           const copy = res.clone()
           void caches.open(CACHE).then((c) => c.put('/index.html', copy))
