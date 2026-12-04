@@ -548,3 +548,33 @@ body, .app { background: var(--page); }
 .auth-swap, .auth-back { border: 0; background: none; font: inherit; cursor: pointer; }
 .auth-swap { display: block; width: 100%; margin-top: 14px; color: var(--green-dark, #128a3e); font-weight: 500; font-size: 14px; }
 .auth-back { margin-top: 16px; display: inline-flex; align-items: center; gap: 4px; color: var(--text-dim); font-size: 15px; font-weight: 500; }
+
+/* "Get the app" prompt */
+.install-backdrop {
+  position: fixed; inset: 0; z-index: 90;
+  display: flex; align-items: flex-end; justify-content: center;
+  background: rgba(15, 20, 15, 0.35);
+}
+.install-card {
+  position: relative; width: 100%; max-width: 480px;
+  padding: 28px 22px calc(20px + env(safe-area-inset-bottom));
+  border-radius: 24px 24px 0 0; background: #fff; text-align: center;
+  box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.12);
+  animation: install-up 0.25s ease-out;
+}
+@keyframes install-up { from { transform: translateY(40px); opacity: 0; } }
+.install-close { position: absolute; top: 14px; right: 14px; padding: 6px; border-radius: 10px; color: var(--text-dim); }
+.install-icon { width: 64px; height: 64px; border-radius: 16px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12); }
+.install-card h2 { margin: 14px 0 6px; font-size: 20px; }
+.install-text { margin: 0 auto 18px; max-width: 320px; color: var(--text-dim); font-size: 15px; line-height: 1.45; }
+.install-btn { width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.install-steps {
+  margin: 0 0 16px; padding: 14px 16px 14px 36px; border-radius: 16px;
+  background: #f4f6f4; text-align: left; font-size: 15px; line-height: 1.5;
+}
+.install-steps li + li { margin-top: 8px; }
+.install-glyph { vertical-align: -3px; color: #0a84ff; }
+.install-later { margin-top: 12px; padding: 8px 16px; color: var(--text-dim); font-size: 15px; font-weight: 500; }
+
+.setup-missing p { margin: 0; color: var(--text-dim); line-height: 1.5; }
+.setup-missing code { padding: 1px 5px; border-radius: 6px; background: #f0f2f0; color: var(--text); font-size: 13px; }

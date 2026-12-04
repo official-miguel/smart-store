@@ -21,7 +21,14 @@ const quickFetch: typeof fetch = (input, init) => {
   return fetch(input, { ...init, signal: ctrl.signal }).finally(() => clearTimeout(timer))
 }
 
-export const supabase = createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_KEY, {
+const URL = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.trim()
+const KEY = (import.meta.env.VITE_SUPABASE_KEY as string | undefined)?.trim()
+
+/** True when the app was built without its Supabase settings (e.g. not added on the hosting site). */
+export const configMissing = !URL || !KEY
+
+// With settings missing, a placeholder keeps the app from crashing so it can explain what to fix.
+export const supabase = createClient(URL || 'https://not-configured.invalid', KEY || 'missing', {
   global: { fetch: quickFetch },
 })
 
