@@ -31,5 +31,5 @@ npm run dev
 (set it to serve `index.html` for all routes). Copy `app/.env.example` to `app/.env` and fill in your Supabase URL and publishable key (public by design).
 
 ## Database
-Supabase project "Hit life harder". All Smart Store tables start with `ss_`:
+Supabase project "trillionaire company" (shared with other apps). All Smart Store tables start with `ss_`:
 `ss_stores`, `ss_members`, `ss_invites`, `ss_entries`.

@@ -578,3 +578,13 @@ body, .app { background: var(--page); }
 
 .setup-missing p { margin: 0; color: var(--text-dim); line-height: 1.5; }
 .setup-missing code { padding: 1px 5px; border-radius: 6px; background: #f0f2f0; color: var(--text); font-size: 13px; }
+
+/* Password box with show/hide eye */
+.password-wrap { position: relative; display: block; }
+.password-wrap input { width: 100%; padding-right: 52px; }
+.password-eye {
+  position: absolute; top: 50%; right: 6px; transform: translateY(-50%);
+  display: flex; align-items: center; justify-content: center;
+  width: 42px; height: 42px; border-radius: 12px; color: var(--text-dim);
+}
+.password-eye:hover { background: #eef1ee; color: var(--text); }

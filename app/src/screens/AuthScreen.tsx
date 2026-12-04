@@ -1,6 +1,7 @@
 import { ChevronLeft, KeyRound, LogIn, UserPlus } from 'lucide-react'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
+import { PasswordInput } from '../components/PasswordInput'
 import { errorText, supabase } from '../supabase'
 
 export function AuthScreen() {
@@ -116,8 +117,7 @@ export function AuthScreen() {
             </label>
             <label className="field">
               <span>Password</span>
-              <input
-                type="password"
+              <PasswordInput
                 autoComplete={mode === 'in' ? 'current-password' : 'new-password'}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
