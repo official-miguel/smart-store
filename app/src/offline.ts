@@ -84,6 +84,35 @@ export function cachedRange(storeId: string, from: string | null, to: string | n
   return read<Entry[]>(CACHE_PREFIX + storeId, []).filter((e) => (!from || e.entry_date >= from) && (!to || e.entry_date <= to))
 }
 
+// Last server answer for each range opened in this visit, so going back to a page is instant.
+const memo = new Map<string, Entry[]>()
+const memoKey = (storeId: string, from: string | null, to: string | null, activeOnly?: boolean) =>
+  `${storeId}|${from ?? ''}|${to ?? ''}|${activeOnly ? 'a' : ''}`
+
+/**
+ * What a page can show right away, before asking the server: the last answer for this range in
+ * this visit, otherwise the copy saved on this phone. Null only when nothing is known yet.
+ */
+export function peekEntries(
+  storeId: string,
+  from: string | null,
+  to: string | null,
+  opts: { activeOnly?: boolean } = {},
+): Entry[] | null {
+  let base = memo.get(memoKey(storeId, from, to, opts.activeOnly)) ?? null
+  if (!base) {
+    try {
+      if (localStorage.getItem(CACHE_PREFIX + storeId) === null) return null
+    } catch {
+      return null
+    }
+    base = cachedRange(storeId, from, to)
+  }
+  let list = applyOutbox(base, storeId, from, to)
+  if (opts.activeOnly) list = list.filter((e) => !e.voided_at)
+  return list
+}
+
 /**
  * Entries for a store between two dates, from the server when online, otherwise from this phone.
  * Changes still waiting in the outbox are applied on top, so the screen matches what you did.
@@ -104,6 +133,7 @@ export async function loadEntries(
     const { data, error } = await q.order('entry_date', { ascending: false }).order('created_at', { ascending: false }).limit(20000)
     if (error) throw error
     base = (data ?? []).map(toEntry)
+    memo.set(memoKey(storeId, from, to, opts.activeOnly), base)
     if (opts.activeOnly) remember(storeId, base)
     else replaceRange(storeId, from, to, base)
   } catch (err) {

@@ -2,7 +2,7 @@ import type { Session } from '@supabase/supabase-js'
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { isNetworkError } from './offline'
-import { supabase } from './supabase'
+import { AUTH_STORAGE_KEY, supabase } from './supabase'
 import type { Member, Role, Store } from './supabase'
 
 interface Membership extends Member {
@@ -43,16 +43,11 @@ function write(key: string, value: unknown) {
   }
 }
 
-/** The sign-in Supabase saved on this phone (used only when offline). */
+/** The sign-in Supabase saved on this phone for this project (to open at once, and when offline). */
 function savedSession(): Session | null {
   try {
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i)!
-      if (/^sb-.+-auth-token$/.test(k)) {
-        const s = JSON.parse(localStorage.getItem(k) ?? 'null')
-        if (s?.user?.id) return s as Session
-      }
-    }
+    const s = JSON.parse(localStorage.getItem(AUTH_STORAGE_KEY) ?? 'null')
+    if (s?.user?.id) return s as Session
   } catch {
     /* fine */
   }
@@ -68,9 +63,13 @@ function readSaved(): string | null {
 }
 
 export function SessionProvider({ children }: { children: ReactNode }) {
-  const [session, setSession] = useState<Session | null>(null)
-  const [authReady, setAuthReady] = useState(false)
-  const [memberships, setMemberships] = useState<Membership[] | null>(null)
+  // Open straight away with the sign-in and stores saved on this phone; both are checked in the background.
+  const [session, setSession] = useState<Session | null>(savedSession)
+  const [authReady, setAuthReady] = useState(() => savedSession() !== null)
+  const [memberships, setMemberships] = useState<Membership[] | null>(() => {
+    const id = savedSession()?.user.id
+    return id ? read<Membership[] | null>(MEMBERS_KEY + id, null) : null
+  })
   const [storeId, setStoreId] = useState<string | null>(readSaved)
 
   useEffect(() => {
@@ -99,19 +98,20 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       .eq('active', true)
       .order('joined_at')
     if (error) {
-      // No internet: use this phone's copy of the stores and roles.
-      if (isNetworkError(error)) return setMemberships(read<Membership[]>(MEMBERS_KEY + userId, []))
-      console.error(error)
+      // Couldn't check (no internet or a passing problem): keep this phone's copy of the stores and roles.
+      if (!isNetworkError(error)) console.error(error)
+      return setMemberships(read<Membership[]>(MEMBERS_KEY + userId, []))
     }
     const list = (data ?? []) as Membership[]
-    if (!error) write(MEMBERS_KEY + userId, list)
+    write(MEMBERS_KEY + userId, list)
     setMemberships(list)
   }, [userId])
 
   useEffect(() => {
-    setMemberships(null)
+    // A different person signed in: show their saved stores (if any) while the fresh list loads.
+    setMemberships(userId ? read<Membership[] | null>(MEMBERS_KEY + userId, null) : null)
     void reload()
-  }, [reload])
+  }, [reload, userId])
 
   useEffect(() => {
     const up = () => void reload()

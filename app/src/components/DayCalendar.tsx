@@ -25,21 +25,38 @@ export function CalendarButton({ date }: { date: string }) {
   )
 }
 
+// Days with entries per month, from the server, kept for this visit.
+const monthMemo = new Map<string, string[]>()
+
+/** Adds days that have changes still waiting to sync. */
+function withWaiting(storeId: string, days: string[]): Set<string> {
+  const set = new Set(days)
+  for (const op of outbox()) if (op.kind === 'insert' && op.row.store_id === storeId) set.add(op.row.entry_date)
+  return set
+}
+
+function knownDays(storeId: string, first: string, last: string): Set<string> {
+  const days = monthMemo.get(`${storeId}|${first}`) ?? cachedRange(storeId, first, last).map((e) => e.entry_date)
+  return withWaiting(storeId, days)
+}
+
 function DayCalendar({ date, onClose }: { date: string; onClose: () => void }) {
   const { store } = useSession()
   const navigate = useNavigate()
   const today = isoDate()
   const start = parseDate(date)
   const [month, setMonth] = useState(new Date(start.getFullYear(), start.getMonth(), 1))
-  const [withEntries, setWithEntries] = useState<Set<string> | null>(null)
-
   const first = isoDate(month)
   const last = isoDate(new Date(month.getFullYear(), month.getMonth() + 1, 0))
   const isCurrentMonth = month.getFullYear() === new Date().getFullYear() && month.getMonth() === new Date().getMonth()
 
+  // Days known right away (this visit, or saved on the phone); the server's list replaces them.
+  const key = `${store?.id}|${first}`
+  const [loaded, setLoaded] = useState<{ key: string; days: Set<string> } | null>(null)
+  const withEntries = loaded?.key === key ? loaded.days : store ? knownDays(store.id, first, last) : null
+
   useEffect(() => {
     if (!store) return
-    setWithEntries(null)
     let live = true
     void supabase
       .from('ss_entries')
@@ -49,10 +66,10 @@ function DayCalendar({ date, onClose }: { date: string; onClose: () => void }) {
       .lte('entry_date', last)
       .limit(5000)
       .then(({ data, error }) => {
-        // No internet: use the days saved on this phone (plus anything waiting to sync).
-        const days = error ? cachedRange(store.id, first, last).map((e) => e.entry_date) : (data ?? []).map((r) => r.entry_date as string)
-        for (const op of outbox()) if (op.kind === 'insert' && op.row.store_id === store.id) days.push(op.row.entry_date)
-        if (live) setWithEntries(new Set(days))
+        if (error) return // No internet: keep the days known from this phone.
+        const days = (data ?? []).map((r) => r.entry_date as string)
+        monthMemo.set(`${store.id}|${first}`, days)
+        if (live) setLoaded({ key: `${store.id}|${first}`, days: withWaiting(store.id, days) })
       })
     return () => {
       live = false

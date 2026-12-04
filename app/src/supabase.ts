@@ -24,6 +24,15 @@ const quickFetch: typeof fetch = (input, init) => {
 const URL = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.trim()
 const KEY = (import.meta.env.VITE_SUPABASE_KEY as string | undefined)?.trim()
 
+/** Where Supabase keeps this project's sign-in on the phone (its default name). */
+export const AUTH_STORAGE_KEY = (() => {
+  try {
+    return `sb-${new globalThis.URL(URL ?? '').hostname.split('.')[0]}-auth-token`
+  } catch {
+    return 'sb-not-configured-auth-token'
+  }
+})()
+
 /** True when the app was built without its Supabase settings (e.g. not added on the hosting site). */
 export const configMissing = !URL || !KEY
 

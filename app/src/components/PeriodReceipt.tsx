@@ -4,7 +4,7 @@ import { formatMoney, isoDate } from '../format'
 import { downloadPeriodReceipt } from '../receipt'
 import type { ReceiptPeriod } from '../receipt'
 import { useSession } from '../session'
-import { loadEntries } from '../offline'
+import { loadEntries, peekEntries } from '../offline'
 import type { Entry } from '../supabase'
 
 const KINDS: { id: ReceiptPeriod; label: string }[] = [
@@ -36,28 +36,32 @@ export function PeriodReceipt() {
   const { store, me } = useSession()
   const [kind, setKind] = useState<ReceiptPeriod>('week')
   const [back, setBack] = useState(0)
-  const [entries, setEntries] = useState<Entry[] | null>(null)
   const [busy, setBusy] = useState(false)
   const [offline, setOffline] = useState(false)
   const { from, to, label } = periodRange(kind, back)
   const today = isoDate()
+  const end = to < today ? to : today
+
+  // Show the last known numbers for this period at once; the server's answer replaces them.
+  const key = `${store?.id}|${from}|${end}`
+  const [loaded, setLoaded] = useState<{ key: string; entries: Entry[] | null }>({ key: '', entries: null })
+  const entries = loaded.key === key ? loaded.entries : store ? peekEntries(store.id, from, end, { activeOnly: true }) : null
 
   useEffect(() => {
     if (!store) return
     let live = true
-    setEntries(null)
     // From the server, or this phone's copy when offline (then only recent days are available).
-    loadEntries(store.id, from, to < today ? to : today, { activeOnly: true })
+    loadEntries(store.id, from, end, { activeOnly: true })
       .then((res) => {
         if (!live) return
-        setEntries(res.entries)
+        setLoaded({ key: `${store.id}|${from}|${end}`, entries: res.entries })
         setOffline(res.offline)
       })
-      .catch(() => live && setEntries([]))
+      .catch(() => live && setLoaded({ key: `${store.id}|${from}|${end}`, entries: [] }))
     return () => {
       live = false
     }
-  }, [store, from, to, today])
+  }, [store, from, end])
 
   const total = (entries ?? []).reduce((s, e) => s + e.total, 0)
   const count = entries?.length ?? 0

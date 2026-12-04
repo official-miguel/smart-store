@@ -8,11 +8,24 @@ import { errorText, roleLabel, supabase } from '../supabase'
 import type { Invite, Member } from '../supabase'
 import { useToast } from '../toast'
 
+// The last list of people and codes, saved on this phone so the page shows at once.
+const TEAM_KEY = 'ss.team.'
+type Team = { members: Member[]; invites: Invite[] }
+function savedTeam(storeId: string | undefined): Team {
+  try {
+    const v = storeId ? localStorage.getItem(TEAM_KEY + storeId) : null
+    if (v) return JSON.parse(v) as Team
+  } catch {
+    /* fine */
+  }
+  return { members: [], invites: [] }
+}
+
 export function WorkersScreen() {
   const { store, me } = useSession()
   const toast = useToast()
-  const [members, setMembers] = useState<Member[]>([])
-  const [invites, setInvites] = useState<Invite[]>([])
+  const [members, setMembers] = useState<Member[]>(() => savedTeam(store?.id).members)
+  const [invites, setInvites] = useState<Invite[]>(() => savedTeam(store?.id).invites)
   const [adding, setAdding] = useState(false)
   const [name, setName] = useState('')
   const [role, setRole] = useState<'worker' | 'admin'>('worker')
@@ -28,8 +41,16 @@ export function WorkersScreen() {
       supabase.from('ss_members').select('*').eq('store_id', storeId).order('joined_at'),
       supabase.from('ss_invites').select('*').eq('store_id', storeId).is('used_by', null).eq('revoked', false).order('created_at', { ascending: false }),
     ])
-    setMembers((m.data ?? []) as Member[])
-    setInvites((i.data ?? []) as Invite[])
+    // No internet: keep showing the saved list.
+    if (m.error || i.error) return
+    const team: Team = { members: (m.data ?? []) as Member[], invites: (i.data ?? []) as Invite[] }
+    setMembers(team.members)
+    setInvites(team.invites)
+    try {
+      localStorage.setItem(TEAM_KEY + storeId, JSON.stringify(team))
+    } catch {
+      /* fine */
+    }
   }, [storeId])
 
   useEffect(() => {

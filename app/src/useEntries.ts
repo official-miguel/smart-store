@@ -1,15 +1,24 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useSession } from './session'
-import { loadEntries, useOutboxVersion } from './offline'
+import { loadEntries, peekEntries, useOutboxVersion } from './offline'
 import { errorText, supabase } from './supabase'
 import type { Entry } from './supabase'
 
 /** Entries for the current store between two dates (inclusive). Re-fetches when anything changes in the store. */
 export function useEntries(from: string | null, to: string | null) {
   const { store } = useSession()
-  const [all, setAll] = useState<Entry[] | null>(null)
-  const [error, setError] = useState<string | null>(null)
   const storeId = store?.id
+  const key = `${storeId}|${from}|${to}`
+
+  // Start from what is already known (this visit or saved on the phone) so the page shows at once,
+  // then swap in the server's answer when it arrives.
+  const peek = () => {
+    const list = storeId ? peekEntries(storeId, from, to) : null
+    return list ? sortVersions(list) : null
+  }
+  const [state, setState] = useState<{ key: string; all: Entry[] | null }>(() => ({ key, all: peek() }))
+  const all = state.key === key ? state.all : peek()
+  const [error, setError] = useState<string | null>(null)
 
   const [offline, setOffline] = useState(false)
   const outboxVersion = useOutboxVersion()
@@ -20,7 +29,7 @@ export function useEntries(from: string | null, to: string | null) {
       const res = await loadEntries(storeId, from, to)
       setError(null)
       setOffline(res.offline)
-      setAll(sortVersions(res.entries))
+      setState({ key: `${storeId}|${from}|${to}`, all: sortVersions(res.entries) })
     } catch (err) {
       setError(errorText(err))
     }
