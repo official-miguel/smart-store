@@ -588,3 +588,7 @@ body, .app { background: var(--page); }
   width: 42px; height: 42px; border-radius: 12px; color: var(--text-dim);
 }
 .password-eye:hover { background: #eef1ee; color: var(--text); }
+
+.auth-forgot { display: block; margin: -4px 0 12px auto; padding: 4px 0; color: var(--text-dim); font-size: 14px; font-weight: 500; }
+.newpass-card { text-align: left; }
+.newpass-card h2, .newpass-card .install-text { text-align: center; }

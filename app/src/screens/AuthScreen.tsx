@@ -53,16 +53,43 @@ export function AuthScreen() {
     setBusy(true)
     if (mode === 'in') {
       const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
-      if (error) setError(errorText(error))
+      if (error) {
+        setError(
+          /invalid login credentials/i.test(error.message)
+            ? 'Wrong email or password. If you use this email in another Trillionaire app, use that password, or tap Forgot password.'
+            : /email not confirmed/i.test(error.message)
+              ? 'Confirm your email first: tap the link we sent you, then sign in.'
+              : errorText(error),
+        )
+      }
     } else {
-      const { data, error } = await supabase.auth.signUp({ email: email.trim(), password })
+      const { data, error } = await supabase.auth.signUp({
+        email: email.trim(),
+        password,
+        options: { emailRedirectTo: window.location.origin },
+      })
       if (error) setError(errorText(error))
-      else if (!data.session) {
+      else if (data.user && !data.user.identities?.length) {
+        // The email is already registered (for example in another Trillionaire app that shares these logins).
+        setMode('in')
+        setError('This email already has an account. Sign in with its password, or tap Forgot password to set a new one.')
+      } else if (!data.session) {
         setNote('Check your email and tap the link to confirm, then sign in here.')
         setMode('in')
       }
     }
     setBusy(false)
+  }
+
+  const forgot = async () => {
+    setError(null)
+    setNote(null)
+    if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setError('Type your email above first, then tap Forgot password.')
+    setBusy(true)
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: window.location.origin })
+    setBusy(false)
+    if (error) setError(errorText(error))
+    else setNote('If that email has an account, we sent a link to set a new password. Open it on this device.')
   }
 
   return (
@@ -124,6 +151,11 @@ export function AuthScreen() {
                 required
               />
             </label>
+            {mode === 'in' && (
+              <button type="button" className="auth-forgot" disabled={busy} onClick={() => void forgot()}>
+                Forgot password?
+              </button>
+            )}
             {error && <p className="field-error">{error}</p>}
             {note && <p className="hint-note">{note}</p>}
             <button type="submit" className="btn btn-primary" disabled={busy}>

@@ -5,6 +5,7 @@ import { SessionProvider } from './session'
 import './theme.css'
 import './extra.css'
 import { InstallPrompt } from './components/InstallPrompt'
+import { SetNewPassword } from './components/SetNewPassword'
 import { SyncToasts } from './components/SyncBar'
 import { startSync } from './offline'
 import { configMissing } from './supabase'
@@ -48,6 +49,7 @@ if (configMissing) {
         <ToastProvider>
           <SyncToasts />
           <InstallPrompt />
+          <SetNewPassword />
           <App />
         </ToastProvider>
       </SessionProvider>

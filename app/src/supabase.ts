@@ -32,6 +32,20 @@ export const supabase = createClient(URL || 'https://not-configured.invalid', KE
   global: { fetch: quickFetch },
 })
 
+/**
+ * Opened from a "set a new password" email link? Checked before Supabase reads (and clears) the link,
+ * and kept up to date by the auth event, so the app can ask for the new password.
+ */
+export const recovery = {
+  pending: typeof window !== 'undefined' && /type=recovery/.test(window.location.hash),
+}
+supabase.auth.onAuthStateChange((event) => {
+  if (event === 'PASSWORD_RECOVERY') {
+    recovery.pending = true
+    window.dispatchEvent(new Event('ss-password-recovery'))
+  }
+})
+
 export type Role = 'owner' | 'admin' | 'worker'
 
 export const roleLabel = (r: Role | null | undefined) => (r === 'owner' ? 'Owner' : r === 'admin' ? 'Admin' : 'Worker')
